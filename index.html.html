@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SDM – Gerador de Molduras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#18181d;--surface:#202025;--panel:#26262d;--panel2:#2e2e37;--panel3:#35353f;
+  --border:#38383f;--border2:#454550;
+  --accent:#4f7dff;--accent2:#6b96ff;--adim:rgba(79,125,255,.12);
+  --green:#22c55e;--red:#ef4444;
+  --text:#e4e4ec;--text2:#a0a0b8;--muted:#6e6e88;--dim:#48485a;
+  --topbar:48px;--status:24px;--left:252px;--right:282px;--r:6px;--r2:10px;
+}
+html,body{height:100%;overflow:hidden;font-family:Inter,sans-serif;background:var(--bg);color:var(--text);font-size:12px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* TOPBAR */
+#topbar{position:fixed;inset:0 0 auto 0;height:var(--topbar);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;z-index:200;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.tb-brand{display:flex;align-items:center;gap:8px;padding:0 18px;height:100%;border-right:1px solid var(--border);font-family:Poppins,sans-serif;font-weight:800;font-size:.95rem;color:var(--text);white-space:nowrap;flex-shrink:0}
+.tb-brand em{color:var(--accent);font-style:normal}
+.tb-grp{display:flex;align-items:center;gap:3px;padding:0 10px;height:100%;border-right:1px solid var(--border)}
+.tb-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:none;border-radius:5px;background:transparent;color:var(--text2);font-family:inherit;font-size:.78rem;font-weight:500;cursor:pointer;transition:.15s;white-space:nowrap}
+.tb-btn:hover{background:var(--panel2);color:var(--text)}
+.tb-btn.ac{background:var(--accent);color:#fff;font-weight:600}
+.tb-btn.ac:hover{background:var(--accent2)}
+.tb-btn.ok{background:var(--green);color:#fff;font-weight:600}
+.tb-btn.ghost{color:var(--accent2)}
+.tb-btn.ghost:hover{background:var(--adim)}
+.tb-btn.danger{color:var(--red)}
+.tb-btn.danger:hover{background:rgba(239,68,68,.12)}
+.tb-btn:disabled{opacity:.3;cursor:not-allowed;pointer-events:none}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:6px;padding-right:14px}
+#tbCounter{font-size:.72rem;color:var(--muted);padding:0 6px}
+
+/* LAYOUT */
+#app{position:fixed;top:var(--topbar);bottom:var(--status);left:0;right:0;display:flex;overflow:hidden}
+
+/* LEFT PANEL */
+#leftPanel{width:var(--left);flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.lp-sec{padding:11px;border-bottom:1px solid var(--border);flex-shrink:0}
+.lp-sec.grow{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.sec-lbl{font-size:.63rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.chip{background:var(--adim);color:var(--accent2);font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:10px}
+.chip.ok{background:rgba(34,197,94,.12);color:var(--green)}
+
+.uz{border:1.5px dashed var(--border2);border-radius:var(--r2);padding:10px 8px;text-align:center;cursor:pointer;transition:.2s;position:relative;margin-bottom:6px}
+.uz:hover{border-color:var(--accent);background:var(--adim)}
+.uz input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.uz-ico{font-size:1.25rem;display:block;margin-bottom:3px}
+.uz-t{font-size:.74rem;font-weight:600;color:var(--text)}
+.uz-s{font-size:.67rem;color:var(--muted);margin-top:2px}
+.uz-n{font-size:.67rem;color:var(--accent);margin-top:3px;font-weight:600;word-break:break-all}
+
+#btnCamera{width:100%;border:1.5px dashed var(--border2);border-radius:var(--r2);padding:9px 8px;text-align:center;cursor:pointer;background:transparent;transition:.2s;display:block;margin-bottom:6px}
+#btnCamera:hover{border-color:var(--accent);background:var(--adim)}
+
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0}
+.tog-row span{font-size:.74rem;color:var(--text2)}
+.sw{position:relative;width:32px;height:18px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0}
+.sw-t{position:absolute;inset:0;background:var(--panel3);border-radius:18px;cursor:pointer;transition:.2s}
+.sw-t:before{content:'';position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;left:3px;top:3px;transition:.2s}
+.sw input:checked+.sw-t{background:var(--accent)}
+.sw input:checked+.sw-t:before{transform:translateX(14px)}
+
+#thumbList{flex:1;overflow-y:auto;padding:6px}
+.thumb-item{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:6px;cursor:pointer;border:1.5px solid transparent;margin-bottom:3px;transition:.12s}
+.thumb-item:hover{background:var(--panel2)}
+.thumb-item.active{background:var(--adim);border-color:var(--accent)}
+.thumb-img{width:30px;height:40px;object-fit:cover;border-radius:3px;background:var(--panel2);flex-shrink:0}
+.thumb-info{flex:1;min-width:0}
+.thumb-name{font-size:.71rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb-file{font-size:.64rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.thumb-check{width:13px;height:13px;accent-color:var(--accent);flex-shrink:0;cursor:pointer}
+
+/* CENTER */
+#center{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+#ctoolbar{height:34px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;gap:10px}
+.ct-lbl{font-size:.68rem;color:var(--muted)}
+.ct-val{font-size:.68rem;font-weight:600;color:var(--text)}
+.ct-sep{width:1px;height:14px;background:var(--border)}
+
+#canvasBg{flex:1;overflow:auto;position:relative;display:flex;align-items:flex-start;justify-content:flex-start}
+#canvasBg::before{content:'';position:absolute;inset:0;background-image:linear-gradient(45deg,#222226 25%,transparent 25%),linear-gradient(-45deg,#222226 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#222226 75%),linear-gradient(-45deg,transparent 75%,#222226 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;pointer-events:none;z-index:0}
+#canvasInner{position:relative;z-index:1;padding:28px;min-width:100%;min-height:100%;display:flex;align-items:center;justify-content:center}
+#canvasWrap{position:relative;flex-shrink:0;box-shadow:0 12px 64px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.04)}
+#canvasWrap canvas{display:block;cursor:grab;touch-action:none}
+#canvasWrap canvas:active{cursor:grabbing}
+#navPrev,#navNext{position:absolute;top:50%;transform:translateY(-50%);z-index:10;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.65);border:1px solid var(--border2);color:var(--text);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+#navPrev{left:10px}#navNext{right:10px}
+#navPrev:hover,#navNext:hover{background:var(--accent)}
+#emptyState{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:60px 20px;pointer-events:none}
+#emptyState .es-ico{font-size:3rem;opacity:.2}
+#emptyState p{font-size:.84rem;color:var(--muted);text-align:center;max-width:240px;line-height:1.6}
+
+/* RIGHT PANEL */
+#rightPanel{width:var(--right);flex-shrink:0;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.rp-head{padding:10px 14px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+.rp-htitle{font-size:.63rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rp-hsub{font-size:.7rem;color:var(--text2);font-weight:500}
+.rp-scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+.rp-sec{padding:11px 13px;border-bottom:1px solid var(--border)}
+.rp-stitle{font-size:.61rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.rp-stitle::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.inp{width:100%;padding:6px 9px;background:var(--panel2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:inherit;font-size:.77rem;transition:.15s;outline:none}
+.inp:focus{border-color:var(--accent);background:var(--panel3)}
+.inp::placeholder{color:var(--dim)}
+select.inp{cursor:pointer}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.flbl{font-size:.67rem;color:var(--muted);margin-bottom:3px;display:block}
+
+.sl-row{display:flex;align-items:center;gap:7px}
+.sl-row input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer;height:3px}
+.sl-num{min-width:30px;text-align:right;font-size:.7rem;font-weight:600;color:var(--accent2);font-variant-numeric:tabular-nums}
+
+.crow{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cswatch{width:28px;height:28px;border-radius:5px;border:1.5px solid var(--border2);cursor:pointer;overflow:hidden;position:relative;flex-shrink:0}
+.cswatch input[type=color]{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:0;cursor:pointer}
+.c-hex{font-size:.74rem;font-weight:600;color:var(--text)}
+.qcolors{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.qc{width:19px;height:19px;border-radius:3px;cursor:pointer;border:2px solid transparent;transition:.12s;flex-shrink:0}
+.qc:hover{transform:scale(1.2)}
+.qc.active{border-color:#fff}
+
+.sbtns{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:7px}
+.sb{flex:1;min-width:28px;padding:5px 3px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;color:var(--muted);font-family:inherit;font-size:.74rem;font-weight:700;cursor:pointer;transition:.12s;display:flex;align-items:center;justify-content:center}
+.sb:hover{border-color:var(--accent);color:var(--text)}
+.sb.active,.sb.on{background:var(--adim);border-color:var(--accent);color:var(--accent)}
+.abtns{display:flex;gap:3px}
+.ab{flex:1;padding:5px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:.7rem;cursor:pointer;transition:.12s;display:flex;align-items:center;justify-content:center}
+.ab:hover{border-color:var(--accent);color:var(--text)}
+.ab.active,.ab.on{background:var(--adim);border-color:var(--accent);color:var(--accent)}
+.extra{padding-top:8px;margin-top:6px;border-top:1px solid var(--border)}
+
+.pbtn{width:100%;padding:8px;border:none;border-radius:var(--r);font-family:inherit;font-size:.77rem;font-weight:600;cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:5px}
+.pbtn.ac{background:var(--accent);color:#fff}
+.pbtn.ac:hover{background:var(--accent2)}
+.pbtn.neu{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.pbtn.neu:hover{border-color:var(--accent);color:var(--accent)}
+
+.hist-item{display:flex;align-items:center;gap:6px;padding:4px 5px;border-radius:4px;font-size:.69rem;color:var(--muted);cursor:pointer;transition:.12s}
+.hist-item:hover{background:var(--panel2);color:var(--text)}
+.hist-dot{width:5px;height:5px;border-radius:50%;background:var(--dim);flex-shrink:0}
+
+/* STATUS BAR */
+#statusbar{position:fixed;inset:auto 0 0 0;height:var(--status);background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 14px;gap:16px;z-index:200}
+.sb-seg{display:flex;align-items:center;gap:4px;font-size:.67rem;color:var(--muted)}
+.sb-seg strong{color:var(--text);font-weight:600}
+#progressBar{margin-left:auto;width:130px;height:3px;background:var(--border);border-radius:3px;overflow:hidden;display:none}
+#progressFill{height:100%;background:var(--accent);width:0%;transition:width .2s}
+
+/* TOAST */
+#toast{position:fixed;bottom:34px;left:50%;transform:translateX(-50%) translateY(10px);background:#111116;color:var(--text);padding:9px 18px;border-radius:var(--r2);font-size:.77rem;border:1px solid var(--border2);opacity:0;transition:.22s;z-index:9999;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.6)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* MODAL */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:999;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+#modal.open{display:flex}
+.modal-box{background:var(--panel);border:1px solid var(--border2);border-radius:12px;padding:24px;max-width:360px;width:90%}
+.modal-box h3{font-size:.92rem;font-weight:700;margin-bottom:6px}
+.modal-box p{font-size:.77rem;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.modal-btn{padding:7px 15px;border:none;border-radius:5px;font-family:inherit;font-size:.77rem;font-weight:600;cursor:pointer}
+.modal-btn.cancel{background:var(--panel2);color:var(--text)}
+.modal-btn.confirm{background:var(--red);color:#fff}
+
+/* MOBILE */
+@media(max-width:760px){
+  :root{--left:0px;--right:0px;--topbar:56px;--status:0px}
+  #leftPanel,#rightPanel{display:none}
+  #mobileBar{display:flex !important}
+  #statusbar{display:none}
+
+  /* topbar: keep only brand + counter, hide the cramped button groups */
+  .tb-grp{display:none}
+  .tb-brand{font-size:1.05rem;padding:0 16px}
+  .tb-right{padding-right:12px}
+  #tbCounter{font-size:.8rem}
+
+  /* canvas toolbar: bigger, simpler */
+  #ctoolbar{height:40px;padding:0 14px;gap:8px;overflow-x:auto}
+  .ct-lbl,.ct-val{font-size:.74rem}
+
+  /* canvas itself gets more room */
+  #canvasInner{padding:14px}
+
+  /* nav arrows bigger and easier to tap */
+  #navPrev,#navNext{width:44px;height:44px;font-size:1.3rem}
+}
+
+@media(max-width:480px){
+  html,body{font-size:14px}
+  .tb-brand{font-size:1.1rem}
+  #mobileBar{padding:10px 12px;gap:8px}
+  .mb-btn{padding:11px 16px;font-size:.88rem;border-radius:10px}
+  #mobileSheet{padding:20px;border-radius:18px 18px 0 0}
+  .sheet-handle{width:40px;height:4px;margin-bottom:18px}
+  #navPrev,#navNext{width:48px;height:48px;font-size:1.4rem}
+  #ctoolbar{height:44px}
+  .ct-lbl,.ct-val{font-size:.8rem}
+}
+#mobileBar{display:none;position:fixed;bottom:var(--status);left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:7px 10px;gap:6px;z-index:50;overflow-x:auto}
+.mb-btn{flex-shrink:0;padding:7px 12px;border:1px solid var(--border2);border-radius:7px;background:var(--panel2);color:var(--text);font-size:.75rem;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
+.mb-btn.ac{background:var(--accent);border-color:var(--accent);color:#fff}
+#mobileSheet{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--panel);border-top:1px solid var(--border2);border-radius:14px 14px 0 0;padding:14px;max-height:70vh;overflow-y:auto}
+#mobileSheet.open{display:block}
+.sheet-handle{width:32px;height:3px;background:var(--border2);border-radius:3px;margin:0 auto 14px}
+
+/* hidden JS anchor spans */
+#sbIdx,#sbZoom{display:none}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="tb-brand">&#128247; <em>SDM</em>&nbsp;Studio</div>
+  <div class="tb-grp">
+    <button class="tb-btn ac" id="btnGenerate">&#9654;&nbsp; Gerar Artes</button>
+  </div>
+  <div class="tb-grp">
+    <button class="tb-btn ok" id="btnZip" disabled>&#8595; ZIP Tudo</button>
+    <button class="tb-btn ghost" id="btnZipSel" disabled>&#8595; ZIP Selecionadas</button>
+  </div>
+  <div class="tb-grp">
+    <button class="tb-btn" id="btnUndo" disabled title="Desfazer Ctrl+Z">&#8617;</button>
+    <button class="tb-btn" id="btnRedo" disabled title="Refazer Ctrl+Y">&#8618;</button>
+  </div>
+  <div class="tb-right">
+    <span id="tbCounter">0 artes</span>
+    <button class="tb-btn danger" id="btnReset">&#10005; Limpar</button>
+  </div>
+  <!-- hidden spans used by JS logic -->
+  <span id="sbIdx" aria-hidden="true"></span>
+  <span id="sbZoom" aria-hidden="true"></span>
+</div>
+
+<div id="app">
+
+  <!-- LEFT -->
+  <div id="leftPanel">
+    <div class="lp-sec">
+      <div class="sec-lbl">Moldura <span class="chip ok" id="frameBadge" style="display:none">&#10003; ativa</span></div>
+      <div class="uz">
+        <input type="file" id="frameInput" accept="image/png,image/webp">
+        <span class="uz-ico">&#128444;&#65039;</span>
+        <div class="uz-t">Carregar Moldura</div>
+        <div class="uz-s">PNG ou WebP transparente</div>
+        <div class="uz-n" id="frameName"></div>
+      </div>
+    </div>
+
+    <div class="lp-sec">
+      <div class="sec-lbl">Fotos <span class="chip" id="countBadge">0</span></div>
+      <div class="uz">
+        <input type="file" id="photosInput" accept="image/*" multiple>
+        <span class="uz-ico">&#128194;</span>
+        <div class="uz-t">Adicionar Fotos</div>
+        <div class="uz-s">M&#250;ltiplos arquivos</div>
+      </div>
+      <button id="btnCamera">
+        <span class="uz-ico">&#128247;</span>
+        <div class="uz-t" style="font-size:.73rem;font-weight:600;color:var(--text)">Abrir C&#226;mera</div>
+        <div class="uz-s">Tirar foto na hora</div>
+      </button>
+      <div class="tog-row">
+        <span>&#9986;&#65039; Centralizar rosto</span>
+        <label class="sw"><input type="checkbox" id="faceDetect"><span class="sw-t"></span></label>
+      </div>
+    </div>
+
+    <div class="lp-sec grow">
+      <div class="sec-lbl">Artes geradas</div>
+      <div id="thumbList"></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="center">
+    <div id="ctoolbar">
+      <span class="ct-lbl">Arte</span>
+      <span class="ct-val" id="sbIdxDisplay">&#8212;</span>
+      <span class="ct-sep"></span>
+      <span class="ct-lbl">Zoom canvas</span>
+      <span class="ct-val" id="sbZoomDisplay">&#8212;</span>
+      <span class="ct-sep"></span>
+      <span class="ct-lbl">Resolu&#231;&#227;o</span>
+      <span class="ct-val" id="resDisplay">1080 &#215; 1920 px</span>
+    </div>
+    <div id="canvasBg">
+      <div id="canvasInner">
+        <div id="emptyState">
+          <div class="es-ico">&#127912;</div>
+          <p>Carregue a moldura e as fotos, depois clique em <strong>Gerar Artes</strong></p>
+        </div>
+        <div id="canvasWrap" style="display:none">
+          <canvas id="mainCanvas"></canvas>
+        </div>
+      </div>
+      <button id="navPrev" style="display:none">&#8249;</button>
+      <button id="navNext" style="display:none">&#8250;</button>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div id="rightPanel">
+    <div class="rp-head">
+      <span class="rp-htitle">Propriedades</span>
+      <span class="rp-hsub" id="propArteIdx">&#8212;</span>
+    </div>
+    <div class="rp-scroll">
+
+      <div class="rp-sec">
+        <span class="flbl">Arte ativa</span>
+        <div style="font-size:.81rem;font-weight:600;color:var(--text)" id="propArteName">&#8212;</div>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-stitle">Nome</div>
+        <textarea class="inp" id="propName" placeholder="Ex: Jo&#227;o Silva" rows="2" style="resize:vertical;font-family:inherit;line-height:1.4"></textarea>
+        <div style="font-size:.66rem;color:var(--muted);margin-top:4px">&#9166; Aperte Enter para quebrar a linha</div>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-stitle">Character</div>
+        <div class="g2" style="margin-bottom:6px">
+          <div>
+            <span class="flbl">Fonte</span>
+            <select class="inp" id="propFontFamily">
+              <option value="Poppins">Poppins</option>
+              <option value="Inter">Inter</option>
+              <option value="Arial">Arial</option>
+              <option value="Arial Black">Arial Black</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Impact">Impact</option>
+              <option value="Tahoma">Tahoma</option>
+              <option value="Verdana">Verdana</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Courier New">Courier New</option>
+            </select>
+          </div>
+          <div>
+            <span class="flbl">Peso</span>
+            <select class="inp" id="propFontWeight">
+              <option value="300">Light</option>
+              <option value="400">Regular</option>
+              <option value="600">Semi Bold</option>
+              <option value="700" selected>Bold</option>
+              <option value="800">Extra Bold</option>
+              <option value="900">Black</option>
+            </select>
+          </div>
+        </div>
+        <div class="g2" style="margin-bottom:6px">
+          <div><span class="flbl">Tamanho</span><input type="number" class="inp" id="propFontSize" value="54" min="10" max="400" style="text-align:center"></div>
+          <div><span class="flbl">Entrelinha</span><input type="number" class="inp" id="propLineHeight" value="1.2" min="0.5" max="4" step="0.1" style="text-align:center"></div>
+        </div>
+        <div class="g2" style="margin-bottom:10px">
+          <div><span class="flbl">Espa&#231;. letras</span><input type="number" class="inp" id="propLetterSpacing" value="0" min="-20" max="100" style="text-align:center"></div>
+          <div><span class="flbl">Posi&#231;&#227;o Y</span><input type="number" class="inp" id="propTextY" value="270" min="0" max="1900" style="text-align:center"></div>
+        </div>
+        <button class="pbtn neu" id="btnDragText" style="margin-bottom:10px">&#9995; Arrastar texto no canvas</button>
+        <span class="flbl">Estilo</span>
+        <div class="sbtns">
+          <button class="sb" id="styleBold" title="Negrito"><b>B</b></button>
+          <button class="sb" id="styleItalic" title="It&#225;lico"><i>I</i></button>
+          <button class="sb" id="styleUnderline" title="Sublinhado"><u>U</u></button>
+          <button class="sb" id="styleUpper" title="MA&#205;USCULAS">AA</button>
+          <button class="sb" id="styleShadow" title="Sombra">&#9711;</button>
+          <button class="sb" id="styleStroke" title="Contorno">&#9398;</button>
+        </div>
+        <span class="flbl" style="margin-top:8px;display:block">Alinhamento</span>
+        <div class="abtns" style="margin-bottom:4px">
+          <button class="ab align-btn" data-align="left" title="Esquerda">&#9664;</button>
+          <button class="ab align-btn active" data-align="center" title="Centro">&#9644;</button>
+          <button class="ab align-btn" data-align="right" title="Direita">&#9654;</button>
+        </div>
+        <div id="strokeRow" style="display:none" class="extra">
+          <span class="flbl">Contorno</span>
+          <div class="g2">
+            <div><span class="flbl">Cor</span><div class="cswatch" id="strokeSwatch" style="background:#000;width:100%;height:26px;border-radius:4px"><input type="color" id="propStrokeColor" value="#000000"></div></div>
+            <div><span class="flbl">Espessura</span><input type="number" class="inp" id="propStrokeWidth" value="3" min="1" max="30" style="text-align:center"></div>
+          </div>
+        </div>
+        <div id="shadowRow" style="display:none" class="extra">
+          <span class="flbl">Sombra</span>
+          <div class="g2">
+            <div><span class="flbl">Cor</span><div class="cswatch" id="shadowSwatch" style="background:#000;width:100%;height:26px;border-radius:4px"><input type="color" id="propShadowColor" value="#000000"></div></div>
+            <div><span class="flbl">Desfoque</span><input type="number" class="inp" id="propShadowBlur" value="8" min="0" max="50" style="text-align:center"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-stitle">Cores</div>
+        <div class="crow">
+          <div class="cswatch" id="colorSwatch" style="background:#1d4ed8"><input type="color" id="propColor" value="#1d4ed8"></div>
+          <span class="c-hex" id="colorHex">#1d4ed8</span>
+        </div>
+        <div class="qcolors">
+          <div class="qc" style="background:#1d4ed8" data-color="#1d4ed8"></div>
+          <div class="qc" style="background:#fff;border-color:var(--border2)" data-color="#ffffff"></div>
+          <div class="qc" style="background:#111" data-color="#111111"></div>
+          <div class="qc" style="background:#22c55e" data-color="#22c55e"></div>
+          <div class="qc" style="background:#ef4444" data-color="#ef4444"></div>
+          <div class="qc" style="background:#f59e0b" data-color="#f59e0b"></div>
+          <div class="qc" style="background:#a855f7" data-color="#a855f7"></div>
+          <div class="qc" style="background:#ec4899" data-color="#ec4899"></div>
+        </div>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-stitle">Zoom e Posi&#231;&#227;o</div>
+        <span class="flbl">Zoom da foto</span>
+        <div class="sl-row" style="margin-bottom:10px">
+          <input type="range" id="propZoom" min="0.5" max="4" step="0.01" value="1">
+          <span class="sl-num" id="propZoomVal">1.00&#215;</span>
+        </div>
+        <div class="g2" style="margin-bottom:8px">
+          <div><span class="flbl">Offset X</span><input type="number" class="inp" id="propOx" value="0" style="text-align:center"></div>
+          <div><span class="flbl">Offset Y</span><input type="number" class="inp" id="propOy" value="0" style="text-align:center"></div>
+        </div>
+        <button class="pbtn neu" id="btnResetPos">&#8857; Resetar posi&#231;&#227;o</button>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-stitle">Imagem</div>
+        <span class="flbl">Brilho</span>
+        <div class="sl-row" style="margin-bottom:8px">
+          <input type="range" id="propBrightness" min="-100" max="100" value="0">
+          <span class="sl-num" id="propBrightnessVal">0</span>
+        </div>
+        <span class="flbl">Contraste</span>
+        <div class="sl-row" style="margin-bottom:8px">
+          <input type="range" id="propContrast" min="-100" max="100" value="0">
+          <span class="sl-num" id="propContrastVal">0</span>
+        </div>
+        <span class="flbl">Satura&#231;&#227;o</span>
+        <div class="sl-row">
+          <input type="range" id="propSaturation" min="-100" max="100" value="0">
+          <span class="sl-num" id="propSaturationVal">0</span>
+        </div>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-stitle">Finaliza&#231;&#227;o</div>
+        <button class="pbtn ac" id="btnSaveSingle">&#8595; Salvar esta arte</button>
+        <button class="pbtn neu" id="btnSelectToggle">&#9634; Selecionar esta arte</button>
+      </div>
+
+      <div class="rp-sec">
+        <div class="rp-stitle">Hist&#243;rico</div>
+        <div id="historyList"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div id="statusbar">
+  <div class="sb-seg">Arte <strong id="sbIdxSt">&#8212;</strong></div>
+  <div class="sb-seg">Zoom <strong id="sbZoomSt">&#8212;</strong></div>
+  <div class="sb-seg" id="resDisplaySt">1080 &#215; 1920 px</div>
+  <div id="progressBar"><div id="progressFill"></div></div>
+</div>
+
+<div id="mobileBar">
+  <button class="mb-btn" id="mbUploadFrame">&#128444;&#65039; Moldura</button>
+  <button class="mb-btn" id="mbUploadPhotos">&#128194; Fotos</button>
+  <button class="mb-btn ac" id="mbGenerate">&#9654; Gerar</button>
+  <button class="mb-btn" id="mbProps">&#9881;&#65039; Editar</button>
+  <button class="mb-btn" id="mbZip">&#8595; ZIP</button>
+</div>
+<div id="mobileSheet"><div class="sheet-handle"></div><div id="sheetContent"></div></div>
+
+<div id="modal">
+  <div class="modal-box">
+    <h3>Limpar tudo?</h3>
+    <p>Todas as artes e configura&#231;&#245;es ser&#227;o removidas. Esta a&#231;&#227;o n&#227;o pode ser desfeita.</p>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="modalCancel">Cancelar</button>
+      <button class="modal-btn confirm" id="modalConfirm">Limpar tudo</button>
+    </div>
+  </div>
+</div>
+
+<div id="cameraModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:1000;flex-direction:column;align-items:center;justify-content:center;gap:16px">
+  <div style="color:var(--text);font-family:Poppins,sans-serif;font-weight:700;font-size:1.1rem;display:flex;align-items:center;gap:10px">
+    &#128247; <span>C&#226;mera ao Vivo</span>
+    <span id="camFacing" style="font-size:.7rem;font-weight:400;color:var(--muted);margin-left:6px"></span>
+  </div>
+  <div id="camWrap" style="position:relative;border-radius:12px;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.8)">
+    <video id="camVideo" autoplay playsinline muted style="display:block;max-width:90vw;max-height:60vh;background:#000"></video>
+    <canvas id="camOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center">
+    <button id="btnCamFlip" style="padding:10px 16px;border:1px solid var(--border2);border-radius:8px;background:var(--panel2);color:var(--text);font-family:inherit;font-size:.82rem;font-weight:600;cursor:pointer">&#128260; Virar c&#226;mera</button>
+    <button id="btnCamSnap" style="padding:14px 32px;border:none;border-radius:50px;background:var(--accent);color:#fff;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 0 24px rgba(79,125,255,.5)">&#9889; Capturar</button>
+    <button id="btnCamClose" style="padding:10px 16px;border:1px solid var(--border2);border-radius:8px;background:var(--panel2);color:var(--red);font-family:inherit;font-size:.82rem;font-weight:600;cursor:pointer">&#10005; Fechar</button>
+  </div>
+  <div style="font-size:.75rem;color:var(--muted);text-align:center">A moldura &#233; sobreposta em tempo real no preview</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+/* ═══════════════════════════════════════════════════════════
+   SDM Studio — Production JS
+   Canvas: 1080×1920 | Format: JPEG 93%
+═══════════════════════════════════════════════════════════ */
+
+let CW = 1080, CH = 1920;
+const STORE_KEY = 'sdm_states_v2';
+const HIST_LIMIT = 20;
+
+/* ── DOM ── */
+const frameInput    = document.getElementById('frameInput');
+const photosInput   = document.getElementById('photosInput');
+const mainCanvas    = document.getElementById('mainCanvas');
+const canvasWrap    = document.getElementById('canvasWrap');
+const canvasBg      = document.getElementById('canvasBg');
+const emptyState    = document.getElementById('emptyState');
+const thumbList     = document.getElementById('thumbList');
+const countBadge    = document.getElementById('countBadge');
+const frameBadge    = document.getElementById('frameBadge');
+const frameName     = document.getElementById('frameName');
+const faceDetectCk  = document.getElementById('faceDetect');
+const navPrev       = document.getElementById('navPrev');
+const navNext       = document.getElementById('navNext');
+
+/* topbar */
+const btnGenerate   = document.getElementById('btnGenerate');
+const btnZip        = document.getElementById('btnZip');
+const btnZipSel     = document.getElementById('btnZipSel');
+const btnReset      = document.getElementById('btnReset');
+const btnUndo       = document.getElementById('btnUndo');
+const btnRedo       = document.getElementById('btnRedo');
+const tbCounter     = document.getElementById('tbCounter');
+
+/* props */
+const propName      = document.getElementById('propName');
+const propFontSize  = document.getElementById('propFontSize');
+const propTextY     = document.getElementById('propTextY');
+const propColor     = document.getElementById('propColor');
+const colorSwatch   = document.getElementById('colorSwatch');
+const colorHex      = document.getElementById('colorHex');
+const propZoom      = document.getElementById('propZoom');
+const propZoomVal   = document.getElementById('propZoomVal');
+const propOx        = document.getElementById('propOx');
+const propOy        = document.getElementById('propOy');
+const propBrightness= document.getElementById('propBrightness');
+const propContrast  = document.getElementById('propContrast');
+const propSaturation= document.getElementById('propSaturation');
+const propBrightnessVal= document.getElementById('propBrightnessVal');
+const propContrastVal  = document.getElementById('propContrastVal');
+const propSaturationVal= document.getElementById('propSaturationVal');
+const btnResetPos   = document.getElementById('btnResetPos');
+const btnSaveSingle = document.getElementById('btnSaveSingle');
+const btnSelectToggle=document.getElementById('btnSelectToggle');
+const historyList   = document.getElementById('historyList');
+const propArteName  = document.getElementById('propArteName');
+const propArteIdx   = document.getElementById('propArteIdx');
+
+/* statusbar */
+const sbIdx         = document.getElementById('sbIdx');
+const sbZoom        = document.getElementById('sbZoom');
+const progressBar   = document.getElementById('progressBar');
+const progressFill  = document.getElementById('progressFill');
+
+/* ── State ── */
+let frameImage = null;
+let photoFiles = [];
+let cards      = [];  // {file, photoImg, canvas2d (offscreen), state}
+let activeIdx  = -1;
+let cardStates = loadStates();
+let canvasDisplayZoom = 1;
+let textDragMode = false;
+
+/* undo/redo */
+let history = [];
+let histIdx = -1;
+
+/* ── Persistence ── */
+function loadStates(){
+  try{ return JSON.parse(localStorage.getItem(STORE_KEY))||{}; }
+  catch{ return {}; }
+}
+function saveStates(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(cardStates)); }catch{}
+}
+function defaultState(){
+  // scale defaults proportionally to the current canvas size (base reference: 1920px height)
+  const ratio = CH / 1920;
+  return {name:'',zoom:1,ox:0,oy:0,checked:false,
+          textColor:'#1d4ed8',fontSize:Math.round(54*ratio),textY:Math.round(270*ratio),textXOffset:0,
+          fontFamily:'Poppins',fontWeight:'700',
+          lineHeight:1.2,letterSpacing:0,textAlign:'center',
+          bold:true,italic:false,underline:false,uppercase:false,
+          shadow:false,shadowBlur:8,shadowColor:'#000000',
+          stroke:false,strokeColor:'#000000',strokeWidth:3,
+          brightness:0,contrast:0,saturation:0};
+}
+function stateFor(file){
+  if(!cardStates[file.name]) cardStates[file.name]=defaultState();
+  return cardStates[file.name];
+}
+
+/* ── Toast ── */
+let toastT;
+function toast(msg,dur=2400){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+/* ── Progress ── */
+function progress(pct){
+  progressBar.style.display='block';
+  progressFill.style.width=pct+'%';
+  if(pct>=100) setTimeout(()=>{progressBar.style.display='none';progressFill.style.width='0%';},500);
+}
+
+/* ── Frame load ── */
+frameInput.addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const img=new Image();
+  img.onload=()=>{
+    frameImage=img;
+    frameBadge.style.display='';
+    frameName.textContent=f.name;
+
+    // auto-fit canvas dimensions to the uploaded frame's natural size
+    const fw = img.naturalWidth  || img.width;
+    const fh = img.naturalHeight || img.height;
+    if(fw>0 && fh>0){
+      CW = fw; CH = fh;
+      toast(`📐 Tela ajustada para ${fw} × ${fh}px`);
+      const resText = `${fw} × ${fh} px`;
+      const r1=document.getElementById('resDisplay');
+      const r2=document.getElementById('resDisplaySt');
+      if(r1) r1.textContent = resText;
+      if(r2) r2.textContent = resText;
+    }
+
+    if(activeIdx>=0) renderActive();
+  };
+  img.src=URL.createObjectURL(f);
+});
+
+/* ── Photos load ── */
+photosInput.addEventListener('change', ()=>{
+  photoFiles=[...photosInput.files];
+  countBadge.textContent=photoFiles.length;
+});
+
+/* ── Generate ── */
+btnGenerate.addEventListener('click', async ()=>{
+  if(!photoFiles.length){toast('⚠️ Adicione ao menos uma foto.');return;}
+  thumbList.innerHTML=''; cards=[]; activeIdx=-1;
+  canvasWrap.style.display='none'; emptyState.style.display='';
+  navPrev.style.display='none'; navNext.style.display='none';
+  btnZip.disabled=true; btnZipSel.disabled=true;
+
+  for(let i=0;i<photoFiles.length;i++){
+    progress(Math.round(i/photoFiles.length*100));
+    await buildCard(photoFiles[i]);
+  }
+  progress(100);
+  tbCounter.textContent=cards.length+' arte'+(cards.length!==1?'s':'');
+  btnZip.disabled=false; btnZipSel.disabled=false;
+  activateCard(0);
+  toast('✅ '+cards.length+' arte(s) gerada(s)!');
+});
+
+/* ── Build card (offscreen canvas) ── */
+async function buildCard(file){
+  const state=stateFor(file);
+  const photoImg=await loadImage(URL.createObjectURL(file));
+
+  if(faceDetectCk.checked && state.ox===0 && state.oy===0){
+    const d=detectFaceOffset(photoImg);
+    state.ox=d.ox; state.oy=d.oy;
+  }
+
+  // offscreen canvas (full resolution)
+  const oc=document.createElement('canvas');
+  oc.width=CW; oc.height=CH;
+
+  const card={file, photoImg, oc, state};
+  cards.push(card);
+  renderCard(card);
+  buildThumb(card, cards.length-1);
+}
+
+/* ── Render (offscreen) ── */
+function renderCard(card){
+  const {oc, photoImg, state}=card;
+  const ctx=oc.getContext('2d');
+  const W=CW, H=CH;
+  ctx.clearRect(0,0,W,H);
+
+  // filters
+  const b = state.brightness||0;
+  const c = state.contrast||0;
+  const s = state.saturation||0;
+  ctx.filter = `brightness(${1+b/100}) contrast(${1+c/100}) saturate(${1+s/100})`;
+
+  // photo
+  const zoom=state.zoom||1;
+  const scale=Math.max(W/photoImg.width, H/photoImg.height)*zoom;
+  const sw=photoImg.width*scale, sh=photoImg.height*scale;
+  const bx=(W-sw)/2+(state.ox||0)*scale;
+  const by=(H-sh)/2+(state.oy||0)*scale;
+  ctx.drawImage(photoImg,bx,by,sw,sh);
+
+  ctx.filter='none';
+
+  // frame
+  if(frameImage){
+    const fw=frameImage.naturalWidth||frameImage.width||W;
+    const fh=frameImage.naturalHeight||frameImage.height||H;
+    const fs=Math.max(W/fw,H/fh);
+    ctx.drawImage(frameImage,(W-fw*fs)/2,(H-fh*fs)/2,fw*fs,fh*fs);
+  }
+
+  // name (supports multi-line via \n)
+  const rawName = state.uppercase ? (state.name||'').toUpperCase() : (state.name||'');
+  if(rawName){
+    ctx.save();
+    const fs   = state.fontSize||54;
+    const fw   = state.fontWeight||'700';
+    const ff   = state.fontFamily||'Poppins';
+    const style= state.italic?'italic ':'';
+    ctx.font   = `${style}${fw} ${fs}px "${ff}",Inter,sans-serif`;
+    ctx.textAlign    = state.textAlign||'center';
+    ctx.textBaseline = 'alphabetic';
+
+    const ls = state.letterSpacing||0;
+    const lh = (state.lineHeight||1.2) * fs;
+    const textX = (state.textAlign==='left' ? 80 : state.textAlign==='right' ? W-80 : W/2) + (state.textXOffset||0);
+    const baseY = H-(state.textY||270);
+
+    const lines = rawName.split('\n');
+    // baseY anchors the LAST line; earlier lines stack upward
+    const startY = baseY - (lines.length-1)*lh;
+
+    // shadow
+    if(state.shadow){
+      ctx.shadowColor = state.shadowColor||'#000000';
+      ctx.shadowBlur  = state.shadowBlur||8;
+      ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
+    }
+
+    lines.forEach((line, i)=>{
+      const ly = startY + i*lh;
+
+      // stroke
+      if(state.stroke){
+        ctx.lineWidth   = (state.strokeWidth||3)*2;
+        ctx.strokeStyle = state.strokeColor||'#000000';
+        if(ls>0) drawSpaced(ctx,line,textX,ly,ls,true);
+        else ctx.strokeText(line,textX,ly);
+      }
+
+      ctx.fillStyle = state.textColor||'#1d4ed8';
+      if(ls>0) drawSpaced(ctx,line,textX,ly,ls,false);
+      else ctx.fillText(line,textX,ly);
+
+      // underline
+      if(state.underline){
+        const metrics = ctx.measureText(line);
+        const tw = ls>0 ? line.split('').reduce((a,ch)=>a+ctx.measureText(ch).width+ls,0)-ls : metrics.width;
+        const ux = state.textAlign==='left' ? textX : state.textAlign==='right' ? textX-tw : textX-tw/2;
+        ctx.shadowColor='transparent';ctx.shadowBlur=0;
+        ctx.strokeStyle=state.textColor||'#1d4ed8';
+        ctx.lineWidth=Math.max(2,fs*0.06);
+        ctx.beginPath(); ctx.moveTo(ux,ly+4); ctx.lineTo(ux+tw,ly+4); ctx.stroke();
+        if(state.shadow){ ctx.shadowColor=state.shadowColor||'#000000'; ctx.shadowBlur=state.shadowBlur||8; }
+      }
+    });
+
+    ctx.restore();
+  }
+
+  // update main canvas if active
+  if(cards.indexOf(card)===activeIdx) pushToMain();
+}
+
+/* ── Push offscreen to visible canvas ── */
+function pushToMain(){
+  const card=cards[activeIdx]; if(!card) return;
+  const ctx=mainCanvas.getContext('2d');
+  ctx.clearRect(0,0,CW,CH);
+  ctx.drawImage(card.oc,0,0);
+}
+
+/* ── Activate card ── */
+function activateCard(idx){
+  if(idx<0||idx>=cards.length) return;
+  activeIdx=idx;
+  const card=cards[idx];
+  const state=card.state;
+
+  // show canvas
+  mainCanvas.width=CW; mainCanvas.height=CH;
+  pushToMain();
+  canvasWrap.style.display='block';
+  emptyState.style.display='none';
+  if(cards.length>1){navPrev.style.display='';navNext.style.display='';}
+
+  // fit canvas to container
+  fitCanvas();
+
+  // props panel
+  propName.value=state.name||'';
+  propFontSize.value=state.fontSize||54;
+  propTextY.value=state.textY||270;
+  propColor.value=state.textColor||'#1d4ed8';
+  colorSwatch.style.background=state.textColor||'#1d4ed8';
+  colorHex.textContent=state.textColor||'#1d4ed8';
+  propZoom.value=state.zoom||1;
+  propZoomVal.textContent=(state.zoom||1).toFixed(2)+'×';
+  propOx.value=Math.round(state.ox||0);
+  propOy.value=Math.round(state.oy||0);
+  propBrightness.value=state.brightness||0;
+  propContrast.value=state.contrast||0;
+  propSaturation.value=state.saturation||0;
+  propBrightnessVal.textContent=state.brightness||0;
+  propContrastVal.textContent=state.contrast||0;
+  propSaturationVal.textContent=state.saturation||0;
+
+  // character panel sync
+  if(propFontFamily)  propFontFamily.value   = state.fontFamily||'Poppins';
+  if(propFontWeight)  propFontWeight.value   = state.fontWeight||'700';
+  if(propLineHeight)  propLineHeight.value   = state.lineHeight||1.2;
+  if(propLetterSpacing) propLetterSpacing.value = state.letterSpacing||0;
+  if(styleBold)      styleBold.classList.toggle('active',   state.bold!==false);
+  if(styleItalic)    styleItalic.classList.toggle('active', !!state.italic);
+  if(styleUnderline) styleUnderline.classList.toggle('active',!!state.underline);
+  if(styleUpper)     styleUpper.classList.toggle('active',  !!state.uppercase);
+  if(styleShadow){   styleShadow.classList.toggle('active', !!state.shadow);
+    document.getElementById('shadowRow').style.display=state.shadow?'block':'none';}
+  if(styleStroke){   styleStroke.classList.toggle('active', !!state.stroke);
+    document.getElementById('strokeRow').style.display=state.stroke?'block':'none';}
+  if(propStrokeColor) propStrokeColor.value = state.strokeColor||'#000000';
+  if(strokeSwatch)    strokeSwatch.style.background = state.strokeColor||'#000000';
+  if(propStrokeWidth) propStrokeWidth.value = state.strokeWidth||3;
+  if(propShadowBlur)  propShadowBlur.value  = state.shadowBlur||8;
+  if(propShadowColor) propShadowColor.value = state.shadowColor||'#000000';
+  if(shadowSwatch)    shadowSwatch.style.background = state.shadowColor||'#000000';
+
+  // align buttons
+  document.querySelectorAll('.align-btn').forEach(b=>{
+    const active = b.dataset.align===(state.textAlign||'center');
+    b.style.background    = active?'var(--panel2)':'';
+    b.style.borderColor   = active?'var(--accent)':'';
+    b.style.color         = active?'var(--accent)':'';
+  });
+
+  updateSelectBtn();
+
+  // quick color active
+  document.querySelectorAll('.qc').forEach(el=>{
+    el.classList.toggle('active', el.dataset.color===(state.textColor||'#1d4ed8'));
+  });
+
+  // props header
+  propArteName.textContent=state.name||card.file.name;
+  propArteIdx.textContent=`Arte ${idx+1} de ${cards.length}`;
+  sbIdx.textContent=`${idx+1} / ${cards.length}`; document.getElementById('sbIdxDisplay').textContent=`${idx+1} / ${cards.length}`;
+
+  // thumbs
+  document.querySelectorAll('.thumb-item').forEach((el,i)=>el.classList.toggle('active',i===idx));
+
+  // drag
+  setupDrag();
+  setupPinch();
+}
+
+/* ── Fit canvas to view ── */
+function fitCanvas(){
+  const bg=canvasBg.getBoundingClientRect();
+  const maxW=bg.width-40, maxH=bg.height-40;
+  const scale=Math.min(maxW/CW, maxH/CH, 1);
+  canvasDisplayZoom=scale;
+  mainCanvas.style.width=Math.round(CW*scale)+'px';
+  mainCanvas.style.height=Math.round(CH*scale)+'px';
+  sbZoom.textContent=Math.round(scale*100)+'%'; document.getElementById('sbZoomDisplay').textContent=Math.round(scale*100)+'%';
+}
+window.addEventListener('resize',()=>{ if(activeIdx>=0) fitCanvas(); });
+
+/* ── Thumbnails ── */
+function buildThumb(card, idx){
+  const div=document.createElement('div');
+  div.className='thumb-item';
+  div.innerHTML=`
+    <canvas class="thumb-img" width="36" height="48"></canvas>
+    <div class="thumb-info">
+      <div class="thumb-name">${escHtml(card.state.name||'Sem nome')}</div>
+      <div class="thumb-file">${escHtml(card.file.name)}</div>
+    </div>
+    <input type="checkbox" class="thumb-check" ${card.state.checked?'checked':''}>`;
+  thumbList.appendChild(div);
+
+  // draw thumb
+  const tc=div.querySelector('canvas');
+  const tctx=tc.getContext('2d');
+  tctx.drawImage(card.oc,0,0,36,48);
+
+  div.addEventListener('click', e=>{
+    if(e.target.classList.contains('thumb-check')) return;
+    activateCard(idx);
+  });
+  div.querySelector('.thumb-check').addEventListener('change', e=>{
+    card.state.checked=e.target.checked;
+    saveStates(); updateSelectBtn();
+  });
+}
+
+function refreshThumb(idx){
+  const el=thumbList.children[idx]; if(!el) return;
+  const tc=el.querySelector('canvas');
+  const tctx=tc.getContext('2d');
+  tctx.clearRect(0,0,36,48);
+  tctx.drawImage(cards[idx].oc,0,0,36,48);
+  el.querySelector('.thumb-name').textContent=cards[idx].state.name||'Sem nome';
+}
+
+/* ── Props panel wiring ── */
+function activeState(){ return activeIdx>=0?cards[activeIdx].state:null; }
+function rerender(pushHist=true){
+  const card=cards[activeIdx]; if(!card) return;
+  if(pushHist) pushHistory(card.state);
+  renderCard(card);
+  pushToMain();
+  refreshThumb(activeIdx);
+  propArteIdx.textContent=`Arte ${activeIdx+1} de ${cards.length}`;
+  saveStates();
+}
+
+propName.addEventListener('input', ()=>{
+  const s=activeState(); if(!s) return;
+  s.name=propName.value;
+  propArteName.textContent=s.name||cards[activeIdx].file.name;
+  rerender();
+});
+propFontSize.addEventListener('input', ()=>{ const s=activeState();if(!s)return;s.fontSize=parseInt(propFontSize.value)||54;rerender(); });
+propTextY.addEventListener('input', ()=>{ const s=activeState();if(!s)return;s.textY=parseInt(propTextY.value)||270;rerender(); });
+
+/* ── Font family ── */
+const propFontFamily    = document.getElementById('propFontFamily');
+const propFontWeight    = document.getElementById('propFontWeight');
+const propLineHeight    = document.getElementById('propLineHeight');
+const propLetterSpacing = document.getElementById('propLetterSpacing');
+const styleBold      = document.getElementById('styleBold');
+const styleItalic    = document.getElementById('styleItalic');
+const styleUnderline = document.getElementById('styleUnderline');
+const styleUpper     = document.getElementById('styleUpper');
+const styleShadow    = document.getElementById('styleShadow');
+const styleStroke    = document.getElementById('styleStroke');
+const propStrokeColor= document.getElementById('propStrokeColor');
+const propStrokeWidth= document.getElementById('propStrokeWidth');
+const propShadowBlur = document.getElementById('propShadowBlur');
+const propShadowColor= document.getElementById('propShadowColor');
+const strokeSwatch   = document.getElementById('strokeSwatch');
+const shadowSwatch   = document.getElementById('shadowSwatch');
+
+propFontFamily.addEventListener('change',()=>{const s=activeState();if(!s)return;s.fontFamily=propFontFamily.value;rerender();});
+propFontWeight.addEventListener('change',()=>{const s=activeState();if(!s)return;s.fontWeight=propFontWeight.value;rerender();});
+propLineHeight.addEventListener('change',()=>{const s=activeState();if(!s)return;s.lineHeight=parseFloat(propLineHeight.value)||1.2;rerender();});
+propLetterSpacing.addEventListener('change',()=>{const s=activeState();if(!s)return;s.letterSpacing=parseInt(propLetterSpacing.value)||0;rerender();});
+propLetterSpacing.addEventListener('input',()=>{const s=activeState();if(!s)return;s.letterSpacing=parseInt(propLetterSpacing.value)||0;rerender(false);});
+
+function toggleStyleBtn(btn,key){
+  const s=activeState();if(!s)return;
+  s[key]=!s[key];
+  btn.classList.toggle('active',s[key]);
+  if(key==='stroke') document.getElementById('strokeRow').style.display=s[key]?'block':'none';
+  if(key==='shadow') document.getElementById('shadowRow').style.display=s[key]?'block':'none';
+  rerender();
+}
+styleBold.addEventListener('click',()=>{const s=activeState();if(!s)return;s.bold=!s.bold;s.fontWeight=s.bold?'700':'400';propFontWeight.value=s.fontWeight;styleBold.classList.toggle('active',s.bold);rerender();});
+styleItalic.addEventListener('click',()=>toggleStyleBtn(styleItalic,'italic'));
+styleUnderline.addEventListener('click',()=>toggleStyleBtn(styleUnderline,'underline'));
+styleUpper.addEventListener('click',()=>toggleStyleBtn(styleUpper,'uppercase'));
+styleShadow.addEventListener('click',()=>toggleStyleBtn(styleShadow,'shadow'));
+styleStroke.addEventListener('click',()=>toggleStyleBtn(styleStroke,'stroke'));
+
+propStrokeColor.addEventListener('input',()=>{const s=activeState();if(!s)return;s.strokeColor=propStrokeColor.value;strokeSwatch.style.background=s.strokeColor;rerender(false);});
+propStrokeWidth.addEventListener('change',()=>{const s=activeState();if(!s)return;s.strokeWidth=parseInt(propStrokeWidth.value)||3;rerender();});
+propShadowBlur.addEventListener('change',()=>{const s=activeState();if(!s)return;s.shadowBlur=parseInt(propShadowBlur.value)||8;rerender();});
+propShadowColor.addEventListener('input',()=>{const s=activeState();if(!s)return;s.shadowColor=propShadowColor.value;shadowSwatch.style.background=s.shadowColor;rerender(false);});
+
+document.querySelectorAll('.align-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const s=activeState();if(!s)return;
+    s.textAlign=btn.dataset.align;
+    document.querySelectorAll('.align-btn').forEach(b=>{
+      b.style.background='';b.style.borderColor='';b.style.color='';
+    });
+    btn.style.background='var(--panel2)';
+    btn.style.borderColor='var(--accent)';
+    btn.style.color='var(--accent)';
+    rerender();
+  });
+});
+
+propColor.addEventListener('input', ()=>{
+  const s=activeState();if(!s)return;
+  s.textColor=propColor.value;
+  colorSwatch.style.background=propColor.value;
+  colorHex.textContent=propColor.value;
+  document.querySelectorAll('.qc').forEach(el=>el.classList.toggle('active',el.dataset.color===propColor.value));
+  rerender();
+});
+
+document.querySelectorAll('.qc').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const s=activeState();if(!s)return;
+    s.textColor=el.dataset.color;
+    propColor.value=el.dataset.color;
+    colorSwatch.style.background=el.dataset.color;
+    colorHex.textContent=el.dataset.color;
+    document.querySelectorAll('.qc').forEach(q=>q.classList.toggle('active',q===el));
+    rerender();
+  });
+});
+
+propZoom.addEventListener('input', ()=>{
+  const s=activeState();if(!s)return;
+  s.zoom=parseFloat(propZoom.value);
+  propZoomVal.textContent=s.zoom.toFixed(2)+'×';
+  propOx.value=Math.round(s.ox);
+  propOy.value=Math.round(s.oy);
+  rerender(false);
+});
+propZoom.addEventListener('change', ()=>rerender());
+
+propOx.addEventListener('input', ()=>{ const s=activeState();if(!s)return;s.ox=parseFloat(propOx.value)||0;rerender(false); });
+propOy.addEventListener('input', ()=>{ const s=activeState();if(!s)return;s.oy=parseFloat(propOy.value)||0;rerender(false); });
+propOx.addEventListener('change', ()=>rerender());
+propOy.addEventListener('change', ()=>rerender());
+
+propBrightness.addEventListener('input', ()=>{ const s=activeState();if(!s)return;s.brightness=parseInt(propBrightness.value);propBrightnessVal.textContent=s.brightness;rerender(false); });
+propContrast.addEventListener('input', ()=>{ const s=activeState();if(!s)return;s.contrast=parseInt(propContrast.value);propContrastVal.textContent=s.contrast;rerender(false); });
+propSaturation.addEventListener('input', ()=>{ const s=activeState();if(!s)return;s.saturation=parseInt(propSaturation.value);propSaturationVal.textContent=s.saturation;rerender(false); });
+[propBrightness,propContrast,propSaturation].forEach(el=>el.addEventListener('change',()=>rerender()));
+
+btnResetPos.addEventListener('click', ()=>{
+  const s=activeState();if(!s)return;
+  s.zoom=1;s.ox=0;s.oy=0;
+  propZoom.value=1;propZoomVal.textContent='1.00×';
+  propOx.value=0;propOy.value=0;
+  rerender();
+});
+
+/* ── Toggle text drag mode ── */
+const btnDragText = document.getElementById('btnDragText');
+btnDragText.addEventListener('click', ()=>{
+  textDragMode = !textDragMode;
+  btnDragText.classList.toggle('ac', textDragMode);
+  btnDragText.style.background = textDragMode ? 'var(--accent)' : '';
+  btnDragText.style.color = textDragMode ? '#fff' : '';
+  btnDragText.style.borderColor = textDragMode ? 'var(--accent)' : '';
+  btnDragText.innerHTML = textDragMode
+    ? '&#9995; Arrastando texto... (clique p/ sair)'
+    : '&#9995; Arrastar texto no canvas';
+  mainCanvas.style.cursor = textDragMode ? 'move' : 'grab';
+  if(textDragMode) toast('✏️ Arraste o texto direto no canvas');
+});
+
+btnSaveSingle.addEventListener('click', ()=>{
+  const card=cards[activeIdx];if(!card)return;
+  card.oc.toBlob(blob=>{
+    const a=document.createElement('a');
+    a.download=sanitizeFilename(card.state.name||card.file.name)+'.jpg';
+    a.href=URL.createObjectURL(blob);a.click();
+  },'image/jpeg',0.93);
+});
+
+function updateSelectBtn(){
+  const s=activeState();
+  if(!s){btnSelectToggle.textContent='☐ Selecionar esta arte';return;}
+  btnSelectToggle.textContent=s.checked?'☑ Selecionada':'☐ Selecionar esta arte';
+  btnSelectToggle.style.color=s.checked?'var(--accent)':'';
+  if(activeIdx>=0){
+    const cb=thumbList.children[activeIdx]?.querySelector('.thumb-check');
+    if(cb) cb.checked=s.checked;
+  }
+}
+btnSelectToggle.addEventListener('click', ()=>{
+  const s=activeState();if(!s)return;
+  s.checked=!s.checked;
+  saveStates();updateSelectBtn();
+});
+
+/* ── Nav arrows ── */
+navPrev.addEventListener('click', ()=>activateCard(activeIdx-1<0?cards.length-1:activeIdx-1));
+navNext.addEventListener('click', ()=>activateCard(activeIdx+1>=cards.length?0:activeIdx+1));
+document.addEventListener('keydown', e=>{
+  if(document.activeElement.tagName==='INPUT') return;
+  if(e.key==='ArrowLeft') navPrev.click();
+  if(e.key==='ArrowRight') navNext.click();
+  if(e.key==='z'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey){e.preventDefault();btnUndo.click();}
+  if((e.key==='y'&&(e.ctrlKey||e.metaKey))||(e.key==='z'&&(e.ctrlKey||e.metaKey)&&e.shiftKey)){e.preventDefault();btnRedo.click();}
+});
+
+/* ── Drag (mouse + touch) ── */
+function setupDrag(){
+  let dragging=false,sx=0,sy=0,sox=0,soy=0,stextY=0,stextXOff=0;
+
+  function startDrag(clientX, clientY){
+    dragging=true; sx=clientX; sy=clientY;
+    const s=cards[activeIdx].state;
+    sox=s.ox; soy=s.oy;
+    stextY=s.textY||270;
+    stextXOff=s.textXOffset||0;
+  }
+  function moveDrag(clientX, clientY){
+    if(!dragging)return;
+    const rect=mainCanvas.getBoundingClientRect();
+    const scx=CW/rect.width, scy=CH/rect.height;
+    const s=cards[activeIdx].state;
+    if(textDragMode){
+      // moving the text: textY counts from bottom, so dragging up increases it
+      s.textY = stextY - (clientY-sy)*scy;
+      s.textXOffset = (stextXOff||0) + (clientX-sx)*scx;
+      propTextY.value = Math.round(s.textY);
+    } else {
+      s.ox=sox+(clientX-sx)*scx;
+      s.oy=soy+(clientY-sy)*scy;
+      propOx.value=Math.round(s.ox);
+      propOy.value=Math.round(s.oy);
+    }
+    renderCard(cards[activeIdx]);pushToMain();
+  }
+
+  mainCanvas.onmousedown=e=>{ startDrag(e.clientX,e.clientY); e.preventDefault(); };
+  const onMove=e=>{ moveDrag(e.clientX,e.clientY); };
+  const onUp=()=>{ if(dragging){dragging=false;rerender();} };
+  window.onmousemove=onMove;
+  window.onmouseup=onUp;
+
+  // touch drag
+  mainCanvas.ontouchstart=e=>{
+    if(e.touches.length===1){
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      e.preventDefault();
+    }
+  };
+  mainCanvas.ontouchmove=e=>{
+    if(dragging&&e.touches.length===1){
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      e.preventDefault();
+    }
+  };
+  mainCanvas.ontouchend=()=>{ dragging=false;rerender(); };
+}
+
+/* ── Pinch ── */
+function setupPinch(){
+  let id=0,iz=1;
+  mainCanvas.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){id=pinchD(e);iz=cards[activeIdx].state.zoom;}
+  },{passive:true});
+  mainCanvas.addEventListener('touchmove',e=>{
+    if(e.touches.length===2){
+      const s=cards[activeIdx].state;
+      s.zoom=Math.min(4,Math.max(.5,iz*pinchD(e)/id));
+      propZoom.value=s.zoom;
+      propZoomVal.textContent=s.zoom.toFixed(2)+'×';
+      renderCard(cards[activeIdx]);pushToMain();
+    }
+  },{passive:true});
+  mainCanvas.addEventListener('touchend',()=>rerender());
+}
+function pinchD(e){
+  return Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+}
+
+/* ── Mouse wheel zoom canvas display ── */
+canvasBg.addEventListener('wheel',e=>{
+  e.preventDefault();
+  canvasDisplayZoom=Math.min(2,Math.max(0.1,canvasDisplayZoom*(e.deltaY<0?1.1:.9)));
+  mainCanvas.style.width=Math.round(CW*canvasDisplayZoom)+'px';
+  mainCanvas.style.height=Math.round(CH*canvasDisplayZoom)+'px';
+  sbZoom.textContent=Math.round(canvasDisplayZoom*100)+'%';
+},{passive:false});
+
+/* ── Undo / Redo ── */
+function pushHistory(state){
+  const snap=JSON.stringify(state);
+  if(histIdx>=0 && JSON.stringify(history[histIdx].state)===snap) return;
+  history=history.slice(0,histIdx+1);
+  history.push({idx:activeIdx, state:JSON.parse(snap)});
+  if(history.length>HIST_LIMIT) history.shift();
+  histIdx=history.length-1;
+  updateUndoRedo();
+  renderHistoryList();
+}
+function updateUndoRedo(){
+  btnUndo.disabled=histIdx<=0;
+  btnRedo.disabled=histIdx>=history.length-1;
+}
+btnUndo.addEventListener('click',()=>{
+  if(histIdx<=0)return;
+  histIdx--;
+  applySnap(history[histIdx]);
+});
+btnRedo.addEventListener('click',()=>{
+  if(histIdx>=history.length-1)return;
+  histIdx++;
+  applySnap(history[histIdx]);
+});
+function applySnap(snap){
+  const card=cards[snap.idx]; if(!card)return;
+  Object.assign(card.state, snap.state);
+  activateCard(snap.idx);
+  renderCard(card); pushToMain(); refreshThumb(snap.idx);
+  saveStates(); updateUndoRedo();
+}
+function renderHistoryList(){
+  historyList.innerHTML='';
+  const start=Math.max(0,histIdx-6);
+  for(let i=Math.min(histIdx,history.length-1);i>=start;i--){
+    const h=history[i];
+    const div=document.createElement('div');
+    div.className='hist-item';
+    div.innerHTML=`<div class="hist-dot" ${i===histIdx?'style="background:var(--accent)"':''}></div>
+      Arte ${h.idx+1} — "${h.state.name||'sem nome'}"`;
+    div.addEventListener('click',()=>{ histIdx=i; applySnap(h); });
+    historyList.appendChild(div);
+  }
+}
+
+/* ── ZIP export ── */
+async function buildZip(onlySelected){
+  const targets=onlySelected?cards.filter(c=>c.state.checked):cards;
+  if(!targets.length){toast('Nenhuma arte para exportar.');return;}
+  progress(5);
+  const zip=new JSZip();
+  for(let i=0;i<targets.length;i++){
+    progress(5+Math.round(i/targets.length*85));
+    const c=targets[i];
+    const blob=await ocToBlob(c.oc);
+    zip.file(sanitizeFilename(c.state.name||c.file.name)+'.jpg',blob);
+  }
+  progress(92);
+  const content=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+  progress(100);
+  const a=document.createElement('a');
+  a.download='SDM_artes_'+datestamp()+'.zip';
+  a.href=URL.createObjectURL(content);a.click();
+  toast('📦 ZIP com '+targets.length+' imagem(ns) baixado!');
+}
+btnZip.addEventListener('click',()=>buildZip(false));
+btnZipSel.addEventListener('click',()=>buildZip(true));
+
+/* ── Reset ── */
+btnReset.addEventListener('click',()=>document.getElementById('modal').classList.add('open'));
+document.getElementById('modalCancel').addEventListener('click',()=>document.getElementById('modal').classList.remove('open'));
+document.getElementById('modalConfirm').addEventListener('click',()=>{
+  document.getElementById('modal').classList.remove('open');
+  thumbList.innerHTML=''; cards=[]; activeIdx=-1; photoFiles=[];
+  frameImage=null; photosInput.value=''; frameInput.value='';
+  countBadge.textContent='0'; frameBadge.style.display='none';
+  frameName.textContent=''; btnZip.disabled=true; btnZipSel.disabled=true;
+  tbCounter.textContent='0 artes'; cardStates={}; saveStates();
+  canvasWrap.style.display='none'; emptyState.style.display='';
+  navPrev.style.display='none'; navNext.style.display='none';
+  history=[]; histIdx=-1; updateUndoRedo();
+  toast('🗑️ Tudo limpo!');
+});
+
+/* ── Face detect ── */
+function detectFaceOffset(img){
+  const oc=document.createElement('canvas');
+  oc.width=120;oc.height=Math.round(120*img.height/img.width);
+  const ox=oc.getContext('2d'); ox.drawImage(img,0,0,oc.width,oc.height);
+  const data=ox.getImageData(0,0,oc.width,oc.height).data;
+  const cols=oc.width,rows=oc.height;
+  let best=-1,bestRow=Math.round(rows*.2);
+  for(let r=5;r<rows*.6;r++){
+    let score=0;
+    for(let c=5;c<cols-5;c++){
+      const i=(r*cols+c)*4,R=data[i],G=data[i+1],B=data[i+2];
+      if(R>90&&R>G&&G>B&&R-B>20&&R<250)score++;
+    }
+    if(score>best){best=score;bestRow=r;}
+  }
+  const faceY=(bestRow/rows)*img.height;
+  const targetY=CH*.28;
+  const scale=Math.max(CW/img.width,CH/img.height);
+  return {ox:0, oy:(targetY-faceY*scale)/scale};
+}
+
+/* ── Mobile bar ── */
+document.getElementById('mbUploadFrame').addEventListener('click',()=>frameInput.click());
+document.getElementById('mbUploadPhotos').addEventListener('click',()=>photosInput.click());
+document.getElementById('mbGenerate').addEventListener('click',()=>btnGenerate.click());
+document.getElementById('mbZip').addEventListener('click',()=>buildZip(false));
+document.getElementById('mbProps').addEventListener('click',()=>{
+  if(activeIdx<0){toast('Gere as artes primeiro.');return;}
+  const sheet=document.getElementById('mobileSheet');
+  sheet.classList.toggle('open');
+  if(sheet.classList.contains('open')){
+    const s = activeState();
+    document.getElementById('sheetContent').innerHTML=`
+      <div style="margin-bottom:16px">
+        <div class="flbl" style="font-size:.85rem;margin-bottom:6px">Nome</div>
+        <textarea class="inp" id="mPropName" placeholder="Nome" rows="2" style="padding:14px;font-size:1rem;border-radius:10px;resize:vertical;font-family:inherit;line-height:1.4">${escHtml(s.name||'')}</textarea>
+        <div style="font-size:.68rem;color:var(--muted);margin-top:4px">&#9166; Enter quebra a linha</div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div class="flbl" style="font-size:.85rem;margin-bottom:6px">Cor do texto</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="color" value="${s.textColor||'#1d4ed8'}" id="mPropColor" style="width:56px;height:48px;border:none;border-radius:10px;cursor:pointer;flex-shrink:0">
+          <div class="qcolors" style="flex:1">
+            <div class="qc" style="background:#1d4ed8;width:28px;height:28px" data-c="#1d4ed8"></div>
+            <div class="qc" style="background:#fff;width:28px;height:28px;border-color:var(--border2)" data-c="#ffffff"></div>
+            <div class="qc" style="background:#111;width:28px;height:28px" data-c="#111111"></div>
+            <div class="qc" style="background:#22c55e;width:28px;height:28px" data-c="#22c55e"></div>
+            <div class="qc" style="background:#ef4444;width:28px;height:28px" data-c="#ef4444"></div>
+            <div class="qc" style="background:#f59e0b;width:28px;height:28px" data-c="#f59e0b"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div class="flbl" style="font-size:.85rem;margin-bottom:6px">Tamanho do texto: <strong id="mFontV" style="color:var(--accent2)">${s.fontSize||54}px</strong></div>
+        <input type="range" id="mPropFontSize" min="20" max="200" value="${s.fontSize||54}" style="width:100%;accent-color:var(--accent);height:8px">
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div class="flbl" style="font-size:.85rem;margin-bottom:6px">Posição Y do texto: <strong id="mTextYV" style="color:var(--accent2)">${s.textY||270}</strong></div>
+        <input type="range" id="mPropTextY" min="0" max="${CH-100}" value="${s.textY||270}" style="width:100%;accent-color:var(--accent);height:8px">
+        <div style="font-size:.7rem;color:var(--muted);margin-top:4px">💡 Dica: também é possível arrastar o texto direto na tela tocando e segurando nele</div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div class="flbl" style="font-size:.85rem;margin-bottom:6px">Zoom da foto: <strong id="mZoomV" style="color:var(--accent2)">${(s.zoom||1).toFixed(2)}×</strong></div>
+        <input type="range" id="mPropZoom" min="0.5" max="4" step="0.01" value="${s.zoom||1}" style="width:100%;accent-color:var(--accent);height:8px">
+      </div>
+
+      <button class="pbtn ac" id="mSave" style="padding:14px;font-size:.95rem;border-radius:12px;margin-top:6px">↓ Salvar esta arte</button>
+      <button class="pbtn neu" id="mClose" style="padding:12px;font-size:.88rem;border-radius:12px">Fechar</button>
+    `;
+
+    document.getElementById('mPropName').addEventListener('input',e=>{s.name=e.target.value;rerender();});
+    document.getElementById('mPropColor').addEventListener('input',e=>{s.textColor=e.target.value;rerender();});
+    document.querySelectorAll('#sheetContent .qc').forEach(el=>{
+      el.addEventListener('click',()=>{
+        s.textColor=el.dataset.c;
+        document.getElementById('mPropColor').value=el.dataset.c;
+        rerender();
+      });
+    });
+    document.getElementById('mPropFontSize').addEventListener('input',e=>{
+      s.fontSize=parseInt(e.target.value);
+      document.getElementById('mFontV').textContent=s.fontSize+'px';
+      rerender(false);
+    });
+    document.getElementById('mPropTextY').addEventListener('input',e=>{
+      s.textY=parseInt(e.target.value);
+      document.getElementById('mTextYV').textContent=s.textY;
+      rerender(false);
+    });
+    document.getElementById('mPropZoom').addEventListener('input',e=>{
+      s.zoom=parseFloat(e.target.value);
+      document.getElementById('mZoomV').textContent=s.zoom.toFixed(2)+'×';
+      rerender(false);
+    });
+    document.getElementById('mSave').addEventListener('click',()=>btnSaveSingle.click());
+    document.getElementById('mClose').addEventListener('click',()=>sheet.classList.remove('open'));
+  }
+});
+
+/* ═══════════════ CAMERA ════════════════════════════════
+   Live preview with frame overlay + capture to card
+═══════════════════════════════════════════════════════ */
+const cameraModal = document.getElementById('cameraModal');
+const camVideo    = document.getElementById('camVideo');
+const camOverlay  = document.getElementById('camOverlay');
+const camWrap     = document.getElementById('camWrap');
+const btnCamSnap  = document.getElementById('btnCamSnap');
+const btnCamFlip  = document.getElementById('btnCamFlip');
+const btnCamClose = document.getElementById('btnCamClose');
+const camFacingEl = document.getElementById('camFacing');
+const btnCamera   = document.getElementById('btnCamera');
+
+let camStream   = null;
+let camFacing   = 'user'; // 'user' = frontal, 'environment' = traseira
+let camAnimId   = null;
+
+/* open camera */
+btnCamera.addEventListener('click', ()=> openCamera());
+
+async function openCamera(facing){
+  facing = facing || camFacing;
+  camFacing = facing;
+
+  // stop previous stream
+  if(camStream) camStream.getTracks().forEach(t=>t.stop());
+
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode: facing, width:{ideal:1080}, height:{ideal:1920} },
+      audio: false
+    });
+  } catch(e){
+    toast('⚠️ Câmera não disponível ou bloqueada.');
+    return;
+  }
+
+  camVideo.srcObject = camStream;
+  camFacingEl.textContent = facing==='user' ? '(frontal)' : '(traseira)';
+  cameraModal.style.display='flex';
+
+  camVideo.onloadedmetadata = ()=>{
+    camVideo.play();
+    resizeCamOverlay();
+    drawCamOverlay();
+  };
+}
+
+/* resize overlay canvas to match video */
+function resizeCamOverlay(){
+  camOverlay.width  = camVideo.videoWidth  || camVideo.clientWidth;
+  camOverlay.height = camVideo.videoHeight || camVideo.clientHeight;
+}
+
+/* draw frame overlay on top of live video */
+function drawCamOverlay(){
+  if(!cameraModal.style.display || cameraModal.style.display==='none') return;
+  const ctx = camOverlay.getContext('2d');
+  const W = camOverlay.width, H = camOverlay.height;
+  ctx.clearRect(0,0,W,H);
+
+  if(frameImage && W && H){
+    const fw = frameImage.naturalWidth  || frameImage.width  || W;
+    const fh = frameImage.naturalHeight || frameImage.height || H;
+    const fs = Math.max(W/fw, H/fh);
+    ctx.drawImage(frameImage, (W-fw*fs)/2, (H-fh*fs)/2, fw*fs, fh*fs);
+  }
+
+  camAnimId = requestAnimationFrame(drawCamOverlay);
+}
+
+/* flip camera */
+btnCamFlip.addEventListener('click', ()=>{
+  camFacing = camFacing==='user' ? 'environment' : 'user';
+  openCamera(camFacing);
+});
+
+/* capture photo */
+btnCamSnap.addEventListener('click', async ()=>{
+  if(!camStream) return;
+
+  // flash effect
+  btnCamSnap.textContent='📸';
+  setTimeout(()=>btnCamSnap.textContent='⚡ Capturar', 400);
+
+  // grab frame from video
+  const snap = document.createElement('canvas');
+  snap.width  = camVideo.videoWidth;
+  snap.height = camVideo.videoHeight;
+  snap.getContext('2d').drawImage(camVideo, 0, 0);
+
+  // convert to File object
+  snap.toBlob(async blob=>{
+    const timestamp = new Date().toISOString().replace(/[:.]/g,'_');
+    const file = new File([blob], `camera_${timestamp}.jpg`, {type:'image/jpeg'});
+
+    closeCamera();
+
+    // add to photoFiles and build card
+    photoFiles.push(file);
+    countBadge.textContent = photoFiles.length;
+
+    // generate directly
+    await buildCard(file);
+    tbCounter.textContent = cards.length+' arte'+(cards.length!==1?'s':'');
+    btnZip.disabled = false;
+    btnZipSel.disabled = false;
+    activateCard(cards.length-1);
+    toast('📷 Foto capturada e adicionada!');
+  }, 'image/jpeg', 0.95);
+});
+
+/* close camera */
+btnCamClose.addEventListener('click', closeCamera);
+function closeCamera(){
+  cancelAnimationFrame(camAnimId);
+  if(camStream) camStream.getTracks().forEach(t=>t.stop());
+  camStream = null;
+  camVideo.srcObject = null;
+  cameraModal.style.display='none';
+}
+
+/* keyboard ESC closes camera */
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && cameraModal.style.display==='flex') closeCamera();
+});
+
+/* hover effect on camera button */
+btnCamera.addEventListener('mouseenter',()=>btnCamera.style.borderColor='var(--accent)');
+btnCamera.addEventListener('mouseleave',()=>btnCamera.style.borderColor='var(--border2)');
+
+
+function loadImage(src){
+  return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});
+}
+function ocToBlob(oc){
+  return new Promise(res=>oc.toBlob(res,'image/jpeg',.93));
+}
+function sanitizeFilename(n){
+  return (n||'arte').replace(/[^a-zA-Z0-9À-ÿ\s._-]/g,'').trim().replace(/\s+/g,'_')||'arte';
+}
+function escHtml(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+function datestamp(){
+  const d=new Date();
+  return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
+}
+
+// Mirror sbIdx/sbZoom to visible display elements
+(function(){
+  function mirrorEl(srcId, targets){
+    const src = document.getElementById(srcId);
+    if(!src) return;
+    const els = targets.map(id=>document.getElementById(id)).filter(Boolean);
+    const obs = new MutationObserver(()=>{ els.forEach(el=>el.textContent=src.textContent); });
+    obs.observe(src,{childList:true,characterData:true,subtree:true});
+    els.forEach(el=>el.textContent=src.textContent);
+  }
+  mirrorEl('sbIdx',   ['sbIdxDisplay','sbIdxSt']);
+  mirrorEl('sbZoom',  ['sbZoomDisplay','sbZoomSt']);
+})();
+</script>
+</body>
+</html>
